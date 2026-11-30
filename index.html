@@ -628,9 +628,12 @@ function DochadzkaDashboard({ pociatocniZamestnanci, pociatocneRoly, odhlasit })
         const aktualny = p || DEFAULTNY_DEN;
         if (hodnota === 'CC' || hodnota === 'Ine') {
           const stavLokacie = ['Office', 'HO'].includes(aktualny.status) ? aktualny.status : 'Office';
-          return { ...aktualny, status: stavLokacie, skillset: hodnota === 'CC' ? 1 : 0 };
+          return { ...aktualny, status: stavLokacie, skillset: hodnota === 'CC' ? 1 : 0, home: false };
         }
-        return { ...aktualny, status: hodnota, skillset: 0 };
+        if (hodnota === 'M') {
+          return { ...aktualny, status: 'M', skillset: 0, home: aktualny.status === 'M' ? aktualny.home : false };
+        }
+        return { ...aktualny, status: hodnota, skillset: 0, home: false };
       };
       const novyDen = poldeny === 'AM'
         ? { AM: zmenaStavu(existujuciDen.AM), PM: zmenaStavu(existujuciDen.PM) }
@@ -645,8 +648,13 @@ function DochadzkaDashboard({ pociatocniZamestnanci, pociatocneRoly, odhlasit })
       const existujuciDen = z.dni[kluc] || { AM: { ...DEFAULTNY_DEN }, PM: { ...DEFAULTNY_DEN } };
       const zmenaStavu = (p) => {
         const aktualny = p || DEFAULTNY_DEN;
-        if (!['Office', 'HO'].includes(aktualny.status)) return aktualny;
-        return { ...aktualny, status: zapnute ? 'HO' : 'Office' };
+        if (['Office', 'HO'].includes(aktualny.status)) {
+          return { ...aktualny, status: zapnute ? 'HO' : 'Office' };
+        }
+        if (aktualny.status === 'M') {
+          return { ...aktualny, home: zapnute };
+        }
+        return aktualny;
       };
       const novyDen = poldeny === 'AM'
         ? { AM: zmenaStavu(existujuciDen.AM), PM: zmenaStavu(existujuciDen.PM) }
@@ -691,6 +699,7 @@ function DochadzkaDashboard({ pociatocniZamestnanci, pociatocneRoly, odhlasit })
           ...(p || DEFAULTNY_DEN),
           status: novyStatus,
           skillset: novySkillset,
+          home: hromadnyStav === 'M' ? hromadneHO : false,
           poznamka: poznamkaNaZapis !== '' ? poznamkaNaZapis : (p || DEFAULTNY_DEN).poznamka,
         });
         const novyDen = { ...existujuciDen };
@@ -931,7 +940,7 @@ function DochadzkaDashboard({ pociatocniZamestnanci, pociatocneRoly, odhlasit })
               >
                 {STAV_MOZNOSTI_ZJEDNODUSENE.map(m => <option key={m.hodnota} value={m.hodnota}>{m.label}</option>)}
               </select>
-              {(hromadnyStav === 'CC' || hromadnyStav === 'Ine') && (
+              {(hromadnyStav === 'CC' || hromadnyStav === 'Ine' || hromadnyStav === 'M') && (
                 <label className={`flex items-center gap-1.5 text-xs font-medium mt-1.5 cursor-pointer select-none ${farby.nadpis}`}>
                   <input
                     type="checkbox"
@@ -1095,11 +1104,11 @@ function DochadzkaDashboard({ pociatocniZamestnanci, pociatocneRoly, odhlasit })
                                 >
                                   {STAV_MOZNOSTI_ZJEDNODUSENE.map(m => <option key={m.hodnota} value={m.hodnota}>{m.label}</option>)}
                                 </select>
-                                {['Office', 'HO'].includes(den.status) && (
+                                {['Office', 'HO', 'M'].includes(den.status) && (
                                   <button
-                                    onClick={() => { setAktivnyIndex(i); prepnutHO(z.id, kluc, p.kod, den.status !== 'HO'); }}
-                                    title={den.status === 'HO' ? 'Home Office (klikni pre Office)' : 'Office (klikni pre Home Office)'}
-                                    className={`w-6 h-6 rounded flex items-center justify-center text-xs shrink-0 ${den.status === 'HO' ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-400 hover:bg-gray-200'}`}
+                                    onClick={() => { setAktivnyIndex(i); prepnutHO(z.id, kluc, p.kod, den.status === 'M' ? !den.home : den.status !== 'HO'); }}
+                                    title={(den.status === 'HO' || (den.status === 'M' && den.home)) ? 'Home Office (klikni pre Office)' : 'Office (klikni pre Home Office)'}
+                                    className={`w-6 h-6 rounded flex items-center justify-center text-xs shrink-0 ${(den.status === 'HO' || (den.status === 'M' && den.home)) ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-400 hover:bg-gray-200'}`}
                                   >
                                     🏠
                                   </button>
